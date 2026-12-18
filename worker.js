@@ -1,5 +1,37 @@
 
-const STAKE_GRAPHQL = "https://stake.com/_api/graphql";
+const ORIGINALS = [
+  ["Dice", "stake-dice", "🎲"],
+  ["Mines", "stake-mines", "💣"],
+  ["Plinko", "stake-plinko", "🔴"],
+  ["Keno", "stake-keno", "🎯"],
+  ["Limbo", "stake-limbo", "🚀"],
+  ["Hilo", "stake-hilo", "🃏"],
+  ["Crash", "stake-crash", "📈"],
+  ["Moles", "stake-moles", "🐹"],
+  ["Chicken", "stake-chicken", "🐔"],
+  ["Packs", "stake-packs", "📦"],
+  ["Slide", "stake-slide", "🛝"],
+  ["Pump", "stake-pump", "🎈"],
+  ["Darts", "stake-darts", "🎯"],
+  ["Drill", "stake-drill", "⛏️"],
+  ["Snakes", "stake-snakes", "🐍"],
+  ["Flip", "stake-flip", "🪙"],
+  ["Cases", "stake-cases", "🧰"],
+  ["Dragon Tower", "stake-dragon-tower", "🐉"],
+  ["Primedice", "primedice", "🎲"],
+  ["Bars", "stake-bars", "🍒"],
+  ["Rock Paper Scissors", "stake-rock-paper-scissors", "✊"],
+  ["Tarot", "stake-tarot", "🔮"],
+  ["Wheel", "stake-wheel", "🎡"],
+  ["Diamonds", "stake-diamonds", "💎"],
+  ["Blackjack", "stake-blackjack", "🂡"],
+  ["Tome of Life", "stake-tome-of-life", "📖"],
+  ["Scarab Spin", "stake-scarab-spin", "🪲"],
+  ["Roulette", "stake-roulette", "🎡"],
+  ["Video Poker", "stake-video-poker", "♠️"],
+  ["Baccarat", "stake-baccarat", "🃏"],
+  ["Blue Samurai", "stake-blue-samurai", "⚔️"]
+];
 
 const PAGE = `<!doctype html>
 <html lang="fr">
@@ -8,357 +40,388 @@ const PAGE = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101311">
 <title>Stake Connect</title>
+
 <style>
-:root{color-scheme:dark;--bg:#101311;--panel:#1b211d;--line:#303a33;--muted:#9aa69e;--green:#00e701}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:#f4f7f4;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-.wrap{max-width:900px;margin:auto;padding:20px 14px 40px}
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
-.logo{font-size:23px;font-weight:850}
-.logo span{color:var(--green)}
-.pill{font-size:12px;color:#b9c5bd;background:#263029;border:1px solid #354239;border-radius:20px;padding:6px 10px}
-h1{font-size:26px;margin:8px 0 4px}
-.sub{color:var(--muted);margin:0 0 20px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:15px}
-label{display:block;color:#c5cec8;font-size:13px;font-weight:650;margin-bottom:8px}
-input,select{width:100%;border:1px solid #3b473f;background:#111713;color:white;border-radius:10px;padding:13px;font-size:15px;outline:none}
-input:focus,select:focus{border-color:var(--green)}
-.row{display:flex;gap:9px}
-.row>*{flex:1;min-width:0}
-button{border:0;border-radius:10px;background:var(--green);color:#061006;font-weight:800;padding:13px 15px;font-size:14px}
-button:disabled{opacity:.5}
-.secondary{background:#303a33;color:white;border:1px solid #435047}
-.note{font-size:12px;color:var(--muted);margin:10px 0 0}
-.status{font-size:13px;margin-top:12px;color:#c4d0c8;white-space:pre-wrap;overflow-wrap:anywhere}
-.error{color:#ff8585}
-.ok{color:var(--green)}
-.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:12px}
-.toolbar input{flex:1}
-.count{white-space:nowrap;color:var(--muted);font-size:12px}
-.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:11px}
-.game{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.thumb{height:110px;background:#242d27;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.thumb img{width:100%;height:100%;object-fit:cover}
-.placeholder{font-size:30px;color:#748078}
-.info{padding:10px}
-.name{font-weight:750;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.provider{color:var(--muted);font-size:12px;margin-top:4px}
-.empty{padding:30px 12px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:12px}
-.actions{display:flex;justify-content:center;margin-top:16px}
-.small{font-size:12px;color:var(--muted);text-align:center;margin-top:24px}
-@media(max-width:520px){.row{flex-direction:column}.games{grid-template-columns:repeat(2,minmax(0,1fr))}}
+:root {
+  color-scheme: dark;
+  --bg: #101311;
+  --panel: #1b211d;
+  --line: #303a33;
+  --muted: #9aa69e;
+  --green: #00e701;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: #f4f7f4;
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #101311ee;
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+
+.top {
+  max-width: 1000px;
+  margin: auto;
+  padding: 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.logo {
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.logo span {
+  color: var(--green);
+}
+
+.pill {
+  font-size: 12px;
+  color: #c6d1c9;
+  background: #263029;
+  border: 1px solid #354239;
+  border-radius: 20px;
+  padding: 6px 10px;
+}
+
+main {
+  max-width: 1000px;
+  margin: auto;
+  padding: 20px 14px 40px;
+}
+
+h1 {
+  font-size: 25px;
+  margin: 4px 0;
+}
+
+.sub {
+  color: var(--muted);
+  margin: 0 0 18px;
+}
+
+.toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #3b473f;
+  background: #171d19;
+  color: white;
+  border-radius: 10px;
+  padding: 13px;
+  font-size: 15px;
+  outline: none;
+}
+
+input:focus {
+  border-color: var(--green);
+}
+
+.count {
+  align-self: center;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.games {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 12px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.art {
+  height: 105px;
+  background: linear-gradient(145deg, #26352b, #171e19);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 43px;
+}
+
+.info {
+  padding: 10px;
+}
+
+.name {
+  font-weight: 800;
+  font-size: 14px;
+  min-height: 39px;
+}
+
+button {
+  width: 100%;
+  border: 0;
+  border-radius: 9px;
+  background: var(--green);
+  color: #061006;
+  font-weight: 850;
+  padding: 11px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.note {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 22px;
+  text-align: center;
+}
+
+#player {
+  position: fixed;
+  inset: 0;
+  background: #080b09;
+  z-index: 10;
+  display: none;
+  flex-direction: column;
+}
+
+.playerbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #171d19;
+  border-bottom: 1px solid var(--line);
+}
+
+.playerbar strong {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playerbar button {
+  width: auto;
+  padding: 9px 14px;
+  background: #303a33;
+  color: white;
+}
+
+#frame {
+  border: 0;
+  width: 100%;
+  height: 100%;
+  background: white;
+  flex: 1;
+}
+
+.hint {
+  padding: 10px 14px;
+  color: #d4ddd6;
+  background: #202921;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media(max-width:520px) {
+  .games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .art {
+    height: 100px;
+  }
+
+  .top {
+    padding: 12px;
+  }
+
+  .logo {
+    font-size: 19px;
+  }
+}
 </style>
 </head>
+
 <body>
-<main class="wrap">
-<header class="top">
-<div class="logo">STAKE<span>.</span> CONNECT</div>
-<div class="pill">Catalogue de jeux</div>
+
+<header>
+  <div class="top">
+    <div class="logo">STAKE<span>.</span> CONNECT</div>
+    <div class="pill">31 Originals</div>
+  </div>
 </header>
 
-<h1>Bibliothèque de jeux</h1>
-<p class="sub">Connexion par API Token et recherche dans le catalogue.</p>
+<main>
 
-<section class="panel">
-<label for="token">API Token Stake</label>
-<input id="token" type="password" placeholder="Colle ton API Token ici" autocomplete="off" spellcheck="false">
-<div class="row" style="margin-top:10px">
-<button id="connect">Se connecter</button>
-<button id="clear" class="secondary">Effacer le jeton</button>
-</div>
-<p class="note">Le jeton reste uniquement en mémoire dans cette page. Il est transmis au Worker puis à Stake. Ne partage jamais ton jeton ni tes cookies.</p>
-<div id="status" class="status">En attente de connexion.</div>
-</section>
+<h1>Stake Originals</h1>
+<p class="sub">Retrouve les jeux officiels dans une seule interface.</p>
 
-<section id="catalogue" hidden>
 <div class="toolbar">
-<input id="search" placeholder="Rechercher un jeu…">
-<div id="count" class="count">0 jeu</div>
+  <input id="search" type="search" placeholder="Rechercher un jeu…">
+  <div class="count" id="count">31 jeux</div>
 </div>
-<div class="row" style="margin-bottom:13px">
-<select id="category">
-<option value="">Toutes les catégories</option>
-<option value="originals">Stake Originals</option>
-<option value="slots">Slots</option>
-</select>
-<button id="reload" class="secondary">Actualiser</button>
-</div>
-<div id="games" class="games"></div>
-<div class="actions">
-<button id="more" class="secondary" hidden>Charger plus</button>
-</div>
-</section>
 
-<p class="small">Application expérimentale non officielle. Aucun pari ni mouvement de fonds n'est effectué.</p>
+<div class="games" id="games"></div>
+
+<p class="note">
+  Application indépendante non officielle.
+  Les jeux et les mises restent entièrement gérés par Stake.
+</p>
+
 </main>
 
+<section id="player" aria-label="Lecteur de jeu">
+
+  <div class="playerbar">
+    <strong id="playing">Jeu Stake</strong>
+    <button id="openExternal">Ouvrir sur Stake</button>
+    <button id="close">Fermer</button>
+  </div>
+
+  <div class="hint" id="hint">
+    Si Stake refuse l’affichage intégré, utilise « Ouvrir sur Stake ».
+  </div>
+
+  <iframe
+    id="frame"
+    title="Jeu officiel Stake"
+    allow="fullscreen; autoplay; clipboard-read; clipboard-write"
+    referrerpolicy="strict-origin-when-cross-origin">
+  </iframe>
+
+</section>
+
 <script>
-const $=function(id){return document.getElementById(id);};
-let apiToken="";
-let games=[];
-let cursor=null;
-let more=false;
-let busy=false;
 
-function status(message,kind){
- $("status").textContent=message;
- $("status").className="status "+(kind||"");
+const originals = ${JSON.stringify(ORIGINALS)};
+
+const games = document.getElementById("games");
+const search = document.getElementById("search");
+const count = document.getElementById("count");
+const player = document.getElementById("player");
+const frame = document.getElementById("frame");
+
+let currentUrl = "";
+
+function officialUrl(slug) {
+  return "https://stake.com/casino/games/" + encodeURIComponent(slug);
 }
 
-async function fetchGames(reset){
- if(reset===undefined)reset=true;
- if(busy)return;
- if(!apiToken){status("Entre ton API Token.","error");return;}
+function render() {
 
- busy=true;
- $("connect").disabled=true;
- $("reload").disabled=true;
- $("more").disabled=true;
+  const q = search.value.trim().toLowerCase();
 
- if(reset){
-  games=[];
-  cursor=null;
-  $("games").innerHTML="";
- }
+  const filtered = originals.filter(g =>
+    g[0].toLowerCase().includes(q)
+  );
 
- status("Connexion via Cloudflare…");
+  count.textContent =
+    filtered.length + " / " + originals.length + " jeux";
 
- try{
-  const response=await fetch("/api/games",{
-   method:"POST",
-   headers:{
-    "content-type":"application/json",
-    "x-stake-token":apiToken
-   },
-   body:JSON.stringify({
-    first:50,
-    after:reset?null:cursor,
-    categorySlug:$("category").value||null
-   })
-  });
+  games.replaceChildren();
 
-  const data=await response.json().catch(function(){return {};});
+  for (const game of filtered) {
 
-  if(!response.ok){
-   throw new Error(data.message||"Erreur HTTP "+response.status);
+    const card = document.createElement("article");
+    card.className = "card";
+
+    const art = document.createElement("div");
+    art.className = "art";
+    art.textContent = game[2];
+
+    const info = document.createElement("div");
+    info.className = "info";
+
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = game[0];
+
+    const btn = document.createElement("button");
+    btn.textContent = "Jouer";
+
+    btn.addEventListener("click", () => launch(game));
+
+    info.append(name, btn);
+    card.append(art, info);
+    games.append(card);
   }
-
-  const result=data.data&&data.data.casinoGames;
-
-  if(!result){
-   throw new Error("Réponse API inattendue.");
-  }
-
-  games=games.concat((result.edges||[]).map(function(item){return item.node;}));
-  cursor=result.pageInfo&&result.pageInfo.endCursor||null;
-  more=!!(result.pageInfo&&result.pageInfo.hasNextPage);
-
-  $("catalogue").hidden=false;
-  render();
-  $("more").hidden=!more;
-  status(games.length+" jeu(x) chargé(s).","ok");
-
- }catch(error){
-  status(error.message||"Erreur inconnue.","error");
- }finally{
-  busy=false;
-  $("connect").disabled=false;
-  $("reload").disabled=false;
-  $("more").disabled=false;
- }
 }
 
-function render(){
- const search=$("search").value.trim().toLowerCase();
- const list=games.filter(function(game){
-  return [game.name,game.provider&&game.provider.name,game.category&&game.category.name]
-   .some(function(value){return String(value||"").toLowerCase().includes(search);});
- });
+function launch(game) {
 
- $("count").textContent=list.length+"/"+games.length+" jeux";
- $("games").innerHTML="";
+  currentUrl = officialUrl(game[1]);
 
- if(!list.length){
-  $("games").innerHTML='<div class="empty" style="grid-column:1/-1">Aucun jeu trouvé.</div>';
-  return;
- }
+  document.getElementById("playing").textContent = game[0];
 
- list.forEach(function(game){
-  const card=document.createElement("article");
-  card.className="game";
-  const imageBox=document.createElement("div");
-  imageBox.className="thumb";
+  player.style.display = "flex";
 
-  if(game.thumb){
-   const img=document.createElement("img");
-   img.loading="lazy";
-   img.src=game.thumb;
-   img.alt="";
-   img.onerror=function(){imageBox.innerHTML='<span class="placeholder">🎮</span>';};
-   imageBox.append(img);
-  }else{
-   imageBox.innerHTML='<span class="placeholder">🎮</span>';
-  }
+  frame.src = currentUrl;
 
-  const info=document.createElement("div");
-  info.className="info";
-  const name=document.createElement("div");
-  name.className="name";
-  name.textContent=game.name||"Jeu sans nom";
-  const provider=document.createElement("div");
-  provider.className="provider";
-  provider.textContent=(game.provider&&game.provider.name)||(game.category&&game.category.name)||"Stake";
-  info.append(name,provider);
-  card.append(imageBox,info);
-  $("games").append(card);
- });
+  document.getElementById("hint").textContent =
+    "Chargement de la page officielle. Si elle est bloquée, ouvre-la avec le bouton ci-dessus.";
 }
 
-$("connect").onclick=function(){
- apiToken=$("token").value.trim();
- fetchGames(true);
-};
+document.getElementById("openExternal").addEventListener("click", () => {
+  if (currentUrl) {
+    window.open(currentUrl, "_blank", "noopener");
+  }
+});
 
-$("clear").onclick=function(){
- apiToken="";
- $("token").value="";
- games=[];
- $("catalogue").hidden=true;
- $("games").innerHTML="";
- status("Jeton effacé de la page.");
-};
+document.getElementById("close").addEventListener("click", () => {
+  frame.src = "about:blank";
+  player.style.display = "none";
+});
 
-$("reload").onclick=function(){fetchGames(true);};
-$("more").onclick=function(){fetchGames(false);};
-$("search").oninput=render;
-$("category").onchange=function(){fetchGames(true);};
-$("token").onkeydown=function(event){if(event.key==="Enter")$("connect").click();};
+search.addEventListener("input", render);
+
+render();
+
 </script>
+
 </body>
 </html>`;
 
-const QUERY = [
-"query CasinoGames($first: Int, $after: String, $categorySlug: String) {",
-"  casinoGames(first: $first, after: $after, categorySlug: $categorySlug) {",
-"    edges {",
-"      node { id name slug provider { name } thumb category { name slug } }",
-"    }",
-"    pageInfo { hasNextPage endCursor }",
-"  }",
-"}"
-].join("\n");
-
-function json(data,status){
- return new Response(JSON.stringify(data),{
-  status:status||200,
-  headers:{
-   "content-type":"application/json; charset=utf-8",
-   "cache-control":"no-store, private",
-   "x-content-type-options":"nosniff"
-  }
- });
-}
-
 export default {
- async fetch(request){
-  const url=new URL(request.url);
+  async fetch(request) {
 
-  if(url.pathname==="/api/games"){
-   if(request.method!=="POST"){
-    return json({message:"Méthode non autorisée."},405);
-   }
+    const url = new URL(request.url);
 
-   const token=request.headers.get("x-stake-token");
-   if(!token||token.length<10||token.length>8192){
-    return json({message:"Jeton API manquant ou invalide."},401);
-   }
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response("Method Not Allowed", { status: 405 });
+    }
 
-   let body;
-   try{
-    body=await request.json();
-   }catch(error){
-    return json({message:"Requête JSON invalide."},400);
-   }
+    if (url.pathname !== "/" && url.pathname !== "/index.html") {
+      return new Response("Not Found", { status: 404 });
+    }
 
-   const first=Math.min(Math.max(Number(body.first)||50,1),100);
-   const after=typeof body.after==="string"?body.after:null;
-   const categorySlug=typeof body.categorySlug==="string"?body.categorySlug:null;
-
-   try{
-    const upstream=await fetch(STAKE_GRAPHQL,{
-     method:"POST",
-     headers:{
-      "content-type":"application/json",
-      "x-access-token":token,
-      "accept":"application/json"
-     },
-     body:JSON.stringify({
-      operationName:"CasinoGames",
-      query:QUERY,
-      variables:{first:first,after:after,categorySlug:categorySlug}
-     })
+    return new Response(request.method === "HEAD" ? null : PAGE, {
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin"
+      }
     });
-
-    const contentType=upstream.headers.get("content-type")||"inconnu";
-    const raw=await upstream.text();
-
-    let payload={};
-    try{payload=JSON.parse(raw);}catch(error){}
-
-    if(!upstream.ok){
-     let detail="";
-
-     if(payload.message)detail=String(payload.message);
-     else if(payload.error)detail=String(payload.error);
-     else if(raw.trim().startsWith("<")){
-      const titleMatch=raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-      const title=titleMatch?titleMatch[1].replace(/<[^>]*>/g,"").trim():"";
-      detail="Stake a renvoyé une page HTML.";
-      if(title)detail+=" Titre : "+title;
-     }
-
-     return json({
-      message:"Stake a répondu HTTP "+upstream.status+
-       ". Type : "+contentType+". "+detail,
-      upstreamStatus:upstream.status,
-      upstreamContentType:contentType
-     },502);
-    }
-
-    if(payload.errors&&payload.errors.length){
-     return json({
-      message:"Erreur GraphQL : "+payload.errors.map(function(item){
-       return item.message||"Erreur GraphQL";
-      }).join(" · ")
-     },502);
-    }
-
-    const result=payload.data&&payload.data.casinoGames;
-
-    if(!result){
-     return json({
-      message:"Réponse Stake inattendue. Le catalogue demandé n'est pas présent."
-     },502);
-    }
-
-    return json({data:{casinoGames:result}});
-
-   }catch(error){
-    return json({
-     message:"Erreur de connexion : "+(error.message||"connexion impossible")
-    },502);
-   }
   }
-
-  if(request.method!=="GET"){
-   return new Response("Not found",{status:404});
-  }
-
-  return new Response(PAGE,{
-   headers:{
-    "content-type":"text/html; charset=utf-8",
-    "cache-control":"no-store"
-   }
-  });
- }
 };
