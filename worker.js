@@ -144,7 +144,7 @@ async function fetchGames(reset=true){
 
   const d=await r.json().catch(()=>({}));
 
-  if(!r.ok)throw Error(d.message||\`Réponse HTTP \${r.status}\`);
+  if(!r.ok)throw Error(d.message||d.error||\`Réponse HTTP \${r.status}\`);
   if(d.errors?.length)throw Error(d.errors.map(x=>x.message).join(" · "));
 
   const result=d.data?.casinoGames;
@@ -244,7 +244,7 @@ $("token").onkeydown=e=>{
 </body>
 </html>`;
 
-const QUERY = \`
+const QUERY = `
 query CasinoGames($first: Int, $after: String, $categorySlug: String) {
   casinoGames(first: $first, after: $after, categorySlug: $categorySlug) {
     edges {
@@ -259,7 +259,7 @@ query CasinoGames($first: Int, $after: String, $categorySlug: String) {
     }
     pageInfo { hasNextPage endCursor }
   }
-}\`;
+}`;
 
 function json(data,status=200){
  return new Response(JSON.stringify(data),{
@@ -317,7 +317,7 @@ export default {
 
     if(!upstream.ok){
      return json({
-      message:payload?.message||\`Stake a répondu HTTP \${upstream.status}.\`
+      message:payload?.message||payload?.error||\`Stake a répondu HTTP \${upstream.status}.\`
      },502);
     }
 
@@ -335,7 +335,6 @@ export default {
      },502);
     }
 
-    // Format attendu par l'interface : d.data.casinoGames
     return json({
      data:{
       casinoGames:result
