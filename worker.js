@@ -97,28 +97,37 @@ button:disabled{opacity:.5}
 </main>
 
 <script>
-const $=id=>document.getElementById(id);
-let apiToken="",games=[],cursor=null,more=false,busy=false;
+const $=function(id){return document.getElementById(id);};
+let apiToken="";
+let games=[];
+let cursor=null;
+let more=false;
+let busy=false;
 const endpoint="/api/games";
 
-const query=\`query CasinoGames($first: Int, $after: String, $categorySlug: String) {
- casinoGames(first: $first, after: $after, categorySlug: $categorySlug) {
-  edges { node { id name slug provider { name } thumb category { name slug } } }
-  pageInfo { hasNextPage endCursor }
- }
-}\`;
+const query=[
+"query CasinoGames($first: Int, $after: String, $categorySlug: String) {",
+" casinoGames(first: $first, after: $after, categorySlug: $categorySlug) {",
+"  edges { node { id name slug provider { name } thumb category { name slug } } }",
+"  pageInfo { hasNextPage endCursor }",
+" }",
+"}"
+].join("\\n");
 
-function status(t,c=""){
- $("status").textContent=t;
- $("status").className="status "+c;
+function status(message,kind){
+ $("status").textContent=message;
+ $("status").className="status "+(kind||"");
 }
 
-async function fetchGames(reset=true){
+async function fetchGames(reset){
+ if(reset===undefined)reset=true;
  if(busy)return;
  if(!apiToken){status("Entre ton API Token.","error");return;}
 
  busy=true;
- $("connect").disabled=$("reload").disabled=$("more").disabled=true;
+ $("connect").disabled=true;
+ $("reload").disabled=true;
+ $("more").disabled=true;
 
  if(reset){
   games=[];
@@ -129,7 +138,7 @@ async function fetchGames(reset=true){
  status("Connexion via Cloudflare…");
 
  try{
-  const r=await fetch(endpoint,{
+  const response=await fetch(endpoint,{
    method:"POST",
    headers:{
     "content-type":"application/json",
@@ -142,41 +151,52 @@ async function fetchGames(reset=true){
    })
   });
 
-  const d=await r.json().catch(()=>({}));
+  const data=await response.json().catch(function(){return {};});
 
-  if(!r.ok)throw Error(d.message||d.error||\`Réponse HTTP \${r.status}\`);
-  if(d.errors?.length)throw Error(d.errors.map(x=>x.message).join(" · "));
+  if(!response.ok){
+   throw new Error(data.message||data.error||("Réponse HTTP "+response.status));
+  }
 
-  const result=d.data?.casinoGames;
+  if(data.errors&&data.errors.length){
+   throw new Error(data.errors.map(function(item){return item.message;}).join(" · "));
+  }
 
-  if(!result)throw Error("Réponse API inattendue : Stake ne renvoie pas le catalogue attendu.");
+  const result=data.data&&data.data.casinoGames;
 
-  games.push(...(result.edges||[]).map(x=>x.node));
-  cursor=result.pageInfo?.endCursor||null;
-  more=!!result.pageInfo?.hasNextPage;
+  if(!result){
+   throw new Error("Réponse API inattendue : Stake ne renvoie pas le catalogue attendu.");
+  }
+
+  games=games.concat((result.edges||[]).map(function(item){return item.node;}));
+  cursor=result.pageInfo&&result.pageInfo.endCursor||null;
+  more=!!(result.pageInfo&&result.pageInfo.hasNextPage);
 
   $("catalogue").hidden=false;
   render();
   $("more").hidden=!more;
-  status(\`\${games.length} jeu(x) chargé(s).\`,"ok");
+  status(games.length+" jeu(x) chargé(s).","ok");
 
- }catch(e){
-  status(e.message||"Erreur inconnue.","error");
+ }catch(error){
+  status(error.message||"Erreur inconnue.","error");
  }finally{
   busy=false;
-  $("connect").disabled=$("reload").disabled=$("more").disabled=false;
+  $("connect").disabled=false;
+  $("reload").disabled=false;
+  $("more").disabled=false;
  }
 }
 
 function render(){
- const q=$("search").value.trim().toLowerCase();
+ const search=$("search").value.trim().toLowerCase();
 
- const list=games.filter(g=>
-  [g.name,g.provider?.name,g.category?.name]
-  .some(x=>String(x||"").toLowerCase().includes(q))
- );
+ const list=games.filter(function(game){
+  return [game.name,game.provider&&game.provider.name,game.category&&game.category.name]
+   .some(function(value){
+    return String(value||"").toLowerCase().includes(search);
+   });
+ });
 
- $("count").textContent=\`\${list.length}/\${games.length} jeux\`;
+ $("count").textContent=list.length+"/"+games.length+" jeux";
  $("games").innerHTML="";
 
  if(!list.length){
@@ -184,47 +204,49 @@ function render(){
   return;
  }
 
- list.forEach(g=>{
+ list.forEach(function(game){
   const card=document.createElement("article");
   card.className="game";
 
-  const im=document.createElement("div");
-  im.className="thumb";
+  const imageBox=document.createElement("div");
+  imageBox.className="thumb";
 
-  if(g.thumb){
+  if(game.thumb){
    const img=document.createElement("img");
    img.loading="lazy";
-   img.src=g.thumb;
+   img.src=game.thumb;
    img.alt="";
-   img.onerror=()=>im.innerHTML='<span class="placeholder">🎮</span>';
-   im.append(img);
+   img.onerror=function(){
+    imageBox.innerHTML='<span class="placeholder">🎮</span>';
+   };
+   imageBox.append(img);
   }else{
-   im.innerHTML='<span class="placeholder">🎮</span>';
+   imageBox.innerHTML='<span class="placeholder">🎮</span>';
   }
 
   const info=document.createElement("div");
   info.className="info";
 
-  const n=document.createElement("div");
-  n.className="name";
-  n.textContent=g.name||"Jeu sans nom";
+  const name=document.createElement("div");
+  name.className="name";
+  name.textContent=game.name||"Jeu sans nom";
 
-  const p=document.createElement("div");
-  p.className="provider";
-  p.textContent=g.provider?.name||g.category?.name||"Stake";
+  const provider=document.createElement("div");
+  provider.className="provider";
+  provider.textContent=(game.provider&&game.provider.name)||(game.category&&game.category.name)||"Stake";
 
-  info.append(n,p);
-  card.append(im,info);
+  info.append(name,provider);
+  card.append(imageBox,info);
   $("games").append(card);
  });
 }
 
-$("connect").onclick=()=>{
+$("connect").onclick=function(){
  apiToken=$("token").value.trim();
  fetchGames(true);
 };
 
-$("clear").onclick=()=>{
+$("clear").onclick=function(){
  apiToken="";
  $("token").value="";
  games=[];
@@ -233,37 +255,31 @@ $("clear").onclick=()=>{
  status("Jeton effacé de la page.");
 };
 
-$("reload").onclick=()=>fetchGames(true);
-$("more").onclick=()=>fetchGames(false);
+$("reload").onclick=function(){fetchGames(true);};
+$("more").onclick=function(){fetchGames(false);};
 $("search").oninput=render;
-$("category").onchange=()=>fetchGames(true);
-$("token").onkeydown=e=>{
- if(e.key==="Enter")$("connect").click();
+$("category").onchange=function(){fetchGames(true);};
+$("token").onkeydown=function(event){
+ if(event.key==="Enter")$("connect").click();
 };
 </script>
 </body>
 </html>`;
 
-const QUERY = `
-query CasinoGames($first: Int, $after: String, $categorySlug: String) {
-  casinoGames(first: $first, after: $after, categorySlug: $categorySlug) {
-    edges {
-      node {
-        id
-        name
-        slug
-        provider { name }
-        thumb
-        category { name slug }
-      }
-    }
-    pageInfo { hasNextPage endCursor }
-  }
-}`;
+const QUERY = [
+"query CasinoGames($first: Int, $after: String, $categorySlug: String) {",
+"  casinoGames(first: $first, after: $after, categorySlug: $categorySlug) {",
+"    edges {",
+"      node { id name slug provider { name } thumb category { name slug } }",
+"    }",
+"    pageInfo { hasNextPage endCursor }",
+"  }",
+"}"
+].join("\n");
 
-function json(data,status=200){
+function json(data,status){
  return new Response(JSON.stringify(data),{
-  status,
+  status:status||200,
   headers:{
    "content-type":"application/json; charset=utf-8",
    "cache-control":"no-store, private",
@@ -290,7 +306,7 @@ export default {
    let body;
    try{
     body=await request.json();
-   }catch{
+   }catch(error){
     return json({message:"Requête JSON invalide."},400);
    }
 
@@ -309,25 +325,31 @@ export default {
      body:JSON.stringify({
       operationName:"CasinoGames",
       query:QUERY,
-      variables:{first,after,categorySlug}
+      variables:{
+       first:first,
+       after:after,
+       categorySlug:categorySlug
+      }
      })
     });
 
-    const payload=await upstream.json().catch(()=>({}));
+    const payload=await upstream.json().catch(function(){return {};});
 
     if(!upstream.ok){
      return json({
-      message:payload?.message||payload?.error||\`Stake a répondu HTTP \${upstream.status}.\`
+      message:payload.message||payload.error||("Stake a répondu HTTP "+upstream.status+".")
      },502);
     }
 
-    if(payload.errors?.length){
+    if(payload.errors&&payload.errors.length){
      return json({
-      message:payload.errors.map(e=>e.message||"Erreur GraphQL").join(" · ")
+      message:payload.errors.map(function(item){
+       return item.message||"Erreur GraphQL";
+      }).join(" · ")
      },502);
     }
 
-    const result=payload.data?.casinoGames;
+    const result=payload.data&&payload.data.casinoGames;
 
     if(!result){
      return json({
