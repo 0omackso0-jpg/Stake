@@ -29,7 +29,7 @@ button{border:0;border-radius:10px;background:var(--green);color:#061006;font-we
 button:disabled{opacity:.5}
 .secondary{background:#303a33;color:white;border:1px solid #435047}
 .note{font-size:12px;color:var(--muted);margin:10px 0 0}
-.status{font-size:13px;margin-top:12px;color:#c4d0c8}
+.status{font-size:13px;margin-top:12px;color:#c4d0c8;white-space:pre-wrap;overflow-wrap:anywhere}
 .error{color:#ff8585}
 .ok{color:var(--green)}
 .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:12px}
@@ -105,15 +105,6 @@ let more=false;
 let busy=false;
 const endpoint="/api/games";
 
-const query=[
-"query CasinoGames($first: Int, $after: String, $categorySlug: String) {",
-" casinoGames(first: $first, after: $after, categorySlug: $categorySlug) {",
-"  edges { node { id name slug provider { name } thumb category { name slug } } }",
-"  pageInfo { hasNextPage endCursor }",
-" }",
-"}"
-].join("\\n");
-
 function status(message,kind){
  $("status").textContent=message;
  $("status").className="status "+(kind||"");
@@ -154,11 +145,7 @@ async function fetchGames(reset){
   const data=await response.json().catch(function(){return {};});
 
   if(!response.ok){
-   throw new Error(data.message||data.error||("Réponse HTTP "+response.status));
-  }
-
-  if(data.errors&&data.errors.length){
-   throw new Error(data.errors.map(function(item){return item.message;}).join(" · "));
+   throw new Error(data.message||("Réponse HTTP "+response.status));
   }
 
   const result=data.data&&data.data.casinoGames;
@@ -333,19 +320,47 @@ export default {
      })
     });
 
-    const payload=await upstream.json().catch(function(){return {};});
+    const contentType=upstream.headers.get("content-type")||"inconnu";
+    const raw=await upstream.text();
+
+    let payload={};
+    try{
+     payload=JSON.parse(raw);
+    }catch(error){
+     payload={};
+    }
 
     if(!upstream.ok){
+     let detail="";
+
+     if(payload.message){
+      detail=String(payload.message);
+     }else if(payload.error){
+      detail=String(payload.error);
+     }else if(raw.trim().startsWith("<")){
+      const titleMatch=raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      const title=titleMatch?titleMatch[1].replace(/<[^>]*>/g,"").trim():"";
+      detail="Stake a renvoyé une page HTML au lieu du JSON.";
+      if(title)detail+=" Titre : "+title;
+     }else if(raw){
+      detail=raw.slice(0,350).replace(/\s+/g," ");
+     }
+
      return json({
-      message:payload.message||payload.error||("Stake a répondu HTTP "+upstream.status+".")
+      message:"Réponse de Stake : HTTP "+upstream.status+
+       ". Type : "+contentType+
+       ". "+detail,
+      upstreamStatus:upstream.status,
+      upstreamContentType:contentType
      },502);
     }
 
     if(payload.errors&&payload.errors.length){
      return json({
-      message:payload.errors.map(function(item){
+      message:"Erreur GraphQL Stake : "+payload.errors.map(function(item){
        return item.message||"Erreur GraphQL";
-      }).join(" · ")
+      }).join(" · "),
+      upstreamStatus:upstream.status
      },502);
     }
 
@@ -353,7 +368,9 @@ export default {
 
     if(!result){
      return json({
-      message:"Stake n'a pas renvoyé le catalogue attendu. L'API peut avoir changé."
+      message:"Stake n'a pas renvoyé le catalogue attendu. Type : "+contentType+
+       ". Vérifie la réponse API.",
+      upstreamStatus:upstream.status
      },502);
     }
 
