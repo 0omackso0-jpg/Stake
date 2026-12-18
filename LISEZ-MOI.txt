@@ -1,0 +1,26 @@
+STAKE CONNECT — CLOUDFLARE WORKERS
+
+Contenu du dépôt :
+- public/index.html : interface
+- src/index.js : Worker et relais /api/games
+- wrangler.jsonc : configuration Workers + fichiers statiques
+- package.json : dépendance Wrangler
+
+Configuration Cloudflare depuis Git :
+- Build command : laisser vide
+- Deploy command : npx wrangler deploy
+- Root directory : /
+Le dépôt doit contenir directement wrangler.jsonc, package.json, src/ et public/.
+
+IMPORTANT :
+Cette version utilise un Worker avec assets statiques. Le navigateur appelle le même domaine (/api/games), et le Worker relaie la requête à Stake. Le jeton est envoyé dans l'en-tête par le navigateur et n'est pas stocké dans le code ni dans localStorage.
+
+Pour déployer :
+1. Décompresser ce ZIP.
+2. Dans GitHub, ouvrir le dépôt Stake.
+3. Ajouter/remplacer les fichiers en conservant exactement l'arborescence.
+4. Dans Cloudflare > Create application > From Git repository, sélectionner ce dépôt.
+5. Build command vide ; Deploy command `npx wrangler deploy`.
+6. Déployer.
+
+Limite : l'endpoint GraphQL casinoGames et ses champs ne sont pas garantis par une documentation publique stable. Le relais résout le CORS du navigateur, mais Stake peut refuser le token ou avoir un schéma différent. Aucun pari ni mouvement de fonds n'est effectué.
