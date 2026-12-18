@@ -18,7 +18,7 @@ body{margin:0;background:var(--bg);color:#f4f7f4;font:15px/1.45 -apple-system,Bl
 .logo span{color:var(--green)}
 .pill{font-size:12px;color:#b9c5bd;background:#263029;border:1px solid #354239;border-radius:20px;padding:6px 10px}
 h1{font-size:26px;margin:8px 0 4px}
-p.sub{color:var(--muted);margin:0 0 20px}
+.sub{color:var(--muted);margin:0 0 20px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:15px}
 label{display:block;color:#c5cec8;font-size:13px;font-weight:650;margin-bottom:8px}
 input,select{width:100%;border:1px solid #3b473f;background:#111713;color:white;border-radius:10px;padding:13px;font-size:15px;outline:none}
@@ -46,11 +46,7 @@ button:disabled{opacity:.5}
 .empty{padding:30px 12px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:12px}
 .actions{display:flex;justify-content:center;margin-top:16px}
 .small{font-size:12px;color:var(--muted);text-align:center;margin-top:24px}
-@media(max-width:520px){
- .row{flex-direction:column}
- .games{grid-template-columns:repeat(2,minmax(0,1fr))}
- .thumb{height:110px}
-}
+@media(max-width:520px){.row{flex-direction:column}.games{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -70,7 +66,7 @@ button:disabled{opacity:.5}
 <button id="connect">Se connecter</button>
 <button id="clear" class="secondary">Effacer le jeton</button>
 </div>
-<p class="note">Le jeton n'est pas sauvegardé. Il reste en mémoire dans cette page et est envoyé à ton Worker Cloudflare, puis à Stake. Ne colle jamais ton mot de passe ni un cookie de session.</p>
+<p class="note">Le jeton reste uniquement en mémoire dans cette page. Il est transmis au Worker puis à Stake. Ne partage jamais ton jeton ni tes cookies.</p>
 <div id="status" class="status">En attente de connexion.</div>
 </section>
 
@@ -103,7 +99,6 @@ let games=[];
 let cursor=null;
 let more=false;
 let busy=false;
-const endpoint="/api/games";
 
 function status(message,kind){
  $("status").textContent=message;
@@ -129,7 +124,7 @@ async function fetchGames(reset){
  status("Connexion via Cloudflare…");
 
  try{
-  const response=await fetch(endpoint,{
+  const response=await fetch("/api/games",{
    method:"POST",
    headers:{
     "content-type":"application/json",
@@ -145,13 +140,13 @@ async function fetchGames(reset){
   const data=await response.json().catch(function(){return {};});
 
   if(!response.ok){
-   throw new Error(data.message||("Réponse HTTP "+response.status));
+   throw new Error(data.message||"Erreur HTTP "+response.status);
   }
 
   const result=data.data&&data.data.casinoGames;
 
   if(!result){
-   throw new Error("Réponse API inattendue : Stake ne renvoie pas le catalogue attendu.");
+   throw new Error("Réponse API inattendue.");
   }
 
   games=games.concat((result.edges||[]).map(function(item){return item.node;}));
@@ -175,12 +170,9 @@ async function fetchGames(reset){
 
 function render(){
  const search=$("search").value.trim().toLowerCase();
-
  const list=games.filter(function(game){
   return [game.name,game.provider&&game.provider.name,game.category&&game.category.name]
-   .some(function(value){
-    return String(value||"").toLowerCase().includes(search);
-   });
+   .some(function(value){return String(value||"").toLowerCase().includes(search);});
  });
 
  $("count").textContent=list.length+"/"+games.length+" jeux";
@@ -194,7 +186,6 @@ function render(){
  list.forEach(function(game){
   const card=document.createElement("article");
   card.className="game";
-
   const imageBox=document.createElement("div");
   imageBox.className="thumb";
 
@@ -203,9 +194,7 @@ function render(){
    img.loading="lazy";
    img.src=game.thumb;
    img.alt="";
-   img.onerror=function(){
-    imageBox.innerHTML='<span class="placeholder">🎮</span>';
-   };
+   img.onerror=function(){imageBox.innerHTML='<span class="placeholder">🎮</span>';};
    imageBox.append(img);
   }else{
    imageBox.innerHTML='<span class="placeholder">🎮</span>';
@@ -213,15 +202,12 @@ function render(){
 
   const info=document.createElement("div");
   info.className="info";
-
   const name=document.createElement("div");
   name.className="name";
   name.textContent=game.name||"Jeu sans nom";
-
   const provider=document.createElement("div");
   provider.className="provider";
   provider.textContent=(game.provider&&game.provider.name)||(game.category&&game.category.name)||"Stake";
-
   info.append(name,provider);
   card.append(imageBox,info);
   $("games").append(card);
@@ -246,9 +232,7 @@ $("reload").onclick=function(){fetchGames(true);};
 $("more").onclick=function(){fetchGames(false);};
 $("search").oninput=render;
 $("category").onchange=function(){fetchGames(true);};
-$("token").onkeydown=function(event){
- if(event.key==="Enter")$("connect").click();
-};
+$("token").onkeydown=function(event){if(event.key==="Enter")$("connect").click();};
 </script>
 </body>
 </html>`;
@@ -285,7 +269,6 @@ export default {
    }
 
    const token=request.headers.get("x-stake-token");
-
    if(!token||token.length<10||token.length>8192){
     return json({message:"Jeton API manquant ou invalide."},401);
    }
@@ -312,11 +295,7 @@ export default {
      body:JSON.stringify({
       operationName:"CasinoGames",
       query:QUERY,
-      variables:{
-       first:first,
-       after:after,
-       categorySlug:categorySlug
-      }
+      variables:{first:first,after:after,categorySlug:categorySlug}
      })
     });
 
@@ -324,32 +303,23 @@ export default {
     const raw=await upstream.text();
 
     let payload={};
-    try{
-     payload=JSON.parse(raw);
-    }catch(error){
-     payload={};
-    }
+    try{payload=JSON.parse(raw);}catch(error){}
 
     if(!upstream.ok){
      let detail="";
 
-     if(payload.message){
-      detail=String(payload.message);
-     }else if(payload.error){
-      detail=String(payload.error);
-     }else if(raw.trim().startsWith("<")){
+     if(payload.message)detail=String(payload.message);
+     else if(payload.error)detail=String(payload.error);
+     else if(raw.trim().startsWith("<")){
       const titleMatch=raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
       const title=titleMatch?titleMatch[1].replace(/<[^>]*>/g,"").trim():"";
-      detail="Stake a renvoyé une page HTML au lieu du JSON.";
+      detail="Stake a renvoyé une page HTML.";
       if(title)detail+=" Titre : "+title;
-     }else if(raw){
-      detail=raw.slice(0,350).replace(/\s+/g," ");
      }
 
      return json({
-      message:"Réponse de Stake : HTTP "+upstream.status+
-       ". Type : "+contentType+
-       ". "+detail,
+      message:"Stake a répondu HTTP "+upstream.status+
+       ". Type : "+contentType+". "+detail,
       upstreamStatus:upstream.status,
       upstreamContentType:contentType
      },502);
@@ -357,10 +327,9 @@ export default {
 
     if(payload.errors&&payload.errors.length){
      return json({
-      message:"Erreur GraphQL Stake : "+payload.errors.map(function(item){
+      message:"Erreur GraphQL : "+payload.errors.map(function(item){
        return item.message||"Erreur GraphQL";
-      }).join(" · "),
-      upstreamStatus:upstream.status
+      }).join(" · ")
      },502);
     }
 
@@ -368,21 +337,15 @@ export default {
 
     if(!result){
      return json({
-      message:"Stake n'a pas renvoyé le catalogue attendu. Type : "+contentType+
-       ". Vérifie la réponse API.",
-      upstreamStatus:upstream.status
+      message:"Réponse Stake inattendue. Le catalogue demandé n'est pas présent."
      },502);
     }
 
-    return json({
-     data:{
-      casinoGames:result
-     }
-    });
+    return json({data:{casinoGames:result}});
 
    }catch(error){
     return json({
-     message:"Erreur de connexion à Stake : "+(error.message||"connexion impossible")
+     message:"Erreur de connexion : "+(error.message||"connexion impossible")
     },502);
    }
   }
